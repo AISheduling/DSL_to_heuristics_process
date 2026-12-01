@@ -20,3 +20,38 @@
 
 Типы решений: `opt` — доказанные оптимумы (только J30), `hrs` — лучшие известные
 решения (эвристики), `lb` — нижние границы.
+
+## Загрузка и сверка в PowerShell
+
+Из корня репозитория выполните команды для трех архивов J30, J60 и J120.
+Скрипт использует локальные файлы, если они уже есть, и сверяет SHA-256
+перед распаковкой. Для сверки индикаторов достаточно архивов инстансов.
+
+Таблицы решений нужны для экспериментов с эталонами. Чтобы обработать их тем же
+скриптом, задайте `$includeSolutions = $true`. PSPLIB обновляет таблицы решений
+по тем же URL. При расхождении SHA-256 используйте сохранённый снимок
+от 2026-10-21 с контрольной суммой из таблицы.
+
+```powershell
+$source = 'https://www.om-db.wi.tum.de/psplib/'
+$root = 'data/psplib'
+$includeSolutions = $false
+$pattern = '^\|\s*`([^\x60]+)`\s*\|\s*`([^\x60]+)`\s*\|\s*`([a-f0-9]{64})`\s*\|$'
+foreach ($line in Get-Content -LiteralPath "$root/SOURCES.md") {
+    if ($line -notmatch $pattern) { continue }
+    $relative, $query, $expected = $Matches[1], $Matches[2], $Matches[3]
+    if ($relative.StartsWith('solutions/') -and -not $includeSolutions) { continue }
+    $file = Join-Path $root $relative
+    New-Item -ItemType Directory -Path (Split-Path $file) -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $file)) {
+        Invoke-WebRequest -UseBasicParsing -Uri ($source + $query) -OutFile $file -TimeoutSec 90 -ErrorAction Stop
+    }
+    if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
+        throw "SHA-256 mismatch: $file"
+    }
+    if ($relative -match '^archives/(j30|j60|j120)\.sm\.zip$') {
+        $set = $Matches[1]
+        Expand-Archive -LiteralPath $file -DestinationPath "$root/instances/$set" -Force -ErrorAction Stop
+    }
+}
+```
