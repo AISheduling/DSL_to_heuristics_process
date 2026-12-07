@@ -14,7 +14,7 @@ import pytest
 
 from dsl_builder import build_dsl
 from priority_rules import RULES, latest_times
-from psplib import parse_sm_text
+from psplib import parse_sm_file, parse_sm_text
 from schedule_checker import validate_schedule
 from scheduler_skeleton import build_state, default_allocate, run_schedule
 
@@ -87,6 +87,39 @@ def _write_generation(run_dir: Path, name: str, set_name: str, level: str, gen: 
            "dsl": fields.pop("dsl"), **fields}
     (run_dir / f"{name}__{level}__g{gen}.json").write_text(json.dumps(rec, ensure_ascii=False),
                                                            encoding="utf-8")
+
+
+def test_j120_runner_uses_original_sm_for_both_levels(tmp_path, monkeypatch):
+    name = "j1201_10"
+    instance_path = run_kernel.PSPLIB_INSTANCES / "j120" / f"{name}.sm"
+    if not instance_path.is_file():
+        pytest.skip("J120 не скачан (data/psplib/SOURCES.md)")
+    expected = parse_sm_file(instance_path)
+    assert len(expected["jobs"]) == 122 and len(expected["resources"]) == 4
+
+    generations = tmp_path / "gens"
+    run_dir = generations / "t"
+    run_dir.mkdir(parents=True)
+    for level, composition in (("a", "all"), ("b", "none")):
+        _write_generation(run_dir, name, "j120", level, 1, dsl=build_dsl(expected, composition),
+                          select_job_fn=SELECT_WITH_SHARED_STATE,
+                          allocate_fn=ALLOCATE_USING_SHARED_STATE)
+
+    run_skeleton = rc.run_skeleton
+    compositions = []
+
+    def check_instance(select, allocate, dsl, instance, **kwargs):
+        # На границе с ядром сверяем работы, дуги, спрос ресурсов и мощности.
+        assert instance["jobs"] == expected["jobs"]
+        assert instance["resources"] == expected["resources"]
+        compositions.append("project_indicators" in dsl)
+        return run_skeleton(select, allocate, dsl, instance, **kwargs)
+
+    monkeypatch.setattr(rc, "run_skeleton", check_instance)
+    summary = run_kernel.main(["--run", "t", "--generations", str(generations),
+                               "--out", str(tmp_path / "res")])
+    assert compositions == [True, False]
+    assert summary["levels"]["a"]["valid"] == summary["levels"]["b"]["valid"] == 1
 
 
 @pytest.mark.skipif(not run_kernel.PSPLIB_INSTANCES.exists(),

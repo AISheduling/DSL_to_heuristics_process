@@ -1,0 +1,10 @@
+{
+  "git_commit": "0060146",
+  "config": {
+    "model": "anthropic/claude-haiku-5-5",
+    "temperature": 0.7,
+    "max_tokens": 16000,
+    "prompt_version": "v1-2026-10-27",
+    "sample_seed": 2026
+  }
+}
