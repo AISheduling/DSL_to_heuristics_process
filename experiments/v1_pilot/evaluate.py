@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import sys
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from statistics import mean, quantiles
@@ -57,6 +58,27 @@ def per_instance(rows: list[dict], key: str) -> dict[str, dict[str, float]]:
     return {src: {inst: mean(v) for inst, v in d.items()} for src, d in values.items()}
 
 
+def write_per_instance(path: Path, runs: list[dict], baselines: list[dict],
+                       means: dict[str, dict[str, float]]) -> None:
+    """Сохраняет знаменатели и те же значения RPD, что входят в парные сравнения."""
+    sources = [(r["rule"], r) for r in baselines] + [(r["level"], r) for r in runs]
+    instances = {r["instance"]: r["set"] for _, r in sources}
+    total = Counter((source, r["instance"]) for source, r in sources)
+    valid = Counter((source, r["instance"]) for source, r in sources if r["status"] == "ok")
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(("instance", "set", "a_ok", "a_total", "b_ok", "b_total", "lst_ok",
+                         "a_rpd_bks", "b_rpd_bks", "lst_rpd_bks",
+                         "a_minus_b", "a_minus_lst", "b_minus_lst"))
+        for instance, set_name in sorted(instances.items()):
+            a, b, lst = (means.get(source, {}).get(instance) for source in ("a", "b", REFERENCE_RULE))
+            differences = [x - y if x is not None and y is not None else None
+                           for x, y in ((a, b), (a, lst), (b, lst))]
+            writer.writerow((instance, set_name, valid["a", instance], total["a", instance],
+                             valid["b", instance], total["b", instance], valid[REFERENCE_RULE, instance],
+                             a, b, lst, *differences))
+
+
 def compare(means: dict[str, dict[str, float]]) -> dict:
     raw = {}
     for x, y in COMPARISONS:
@@ -74,6 +96,8 @@ def compare(means: dict[str, dict[str, float]]) -> dict:
 def breakdown(means: dict[str, dict[str, float]], indicators: dict[str, dict]) -> dict:
     """ARPD источников и разность (а)−(б) по группам RS, OS (терцили) и RF (уровни)."""
     instances = sorted(set(means.get("a", {})) & set(means.get("b", {})))
+    if not instances:
+        return {}
     out = {}
     for ind in ("rs", "os"):
         values = [indicators[i][ind] for i in instances]
@@ -127,7 +151,7 @@ def cost(generation_summary: dict | None, price_in: float | None, price_out: flo
 
 def build_report(run: str, results_dir: Path, generations_dir: Path, sample_file: Path,
                  price_in: float | None = None, price_out: float | None = None,
-                 spent_usd: float | None = None) -> dict:
+                 spent_usd: float | None = None, *, instance_table: Path | None = None) -> dict:
     runs = load_rows(results_dir / run / "runs.csv")
     baselines = load_rows(results_dir / run / "baselines.csv")
     indicators = {i["name"]: i["indicators"]
@@ -146,7 +170,7 @@ def build_report(run: str, results_dir: Path, generations_dir: Path, sample_file
     rules = {rule: level_summary([b for b in baselines if b["rule"] == rule])
              for rule in sorted({b["rule"] for b in baselines})}
     means = {**per_instance(runs, "level"), **per_instance(baselines, "rule")}
-    return {
+    report = {
         "run": run, "created": datetime.now().isoformat(timespec="seconds"),
         "generation_config": manifest.get("config"), "generation_commit": manifest.get("git_commit"),
         "instances": len({r["instance"] for r in runs}),
@@ -157,6 +181,9 @@ def build_report(run: str, results_dir: Path, generations_dir: Path, sample_file
         "breakdown": breakdown(means, indicators),
         "cost": cost(gen_summary, price_in, price_out, spent_usd),
     }
+    if instance_table is not None:
+        write_per_instance(instance_table, runs, baselines, means)
+    return report
 
 
 def _pct(v) -> str:
@@ -221,9 +248,9 @@ def main(argv: list[str] | None = None) -> dict:
     p.add_argument("--results", type=Path, default=RESULTS_DIR)
     p.add_argument("--generations", type=Path, default=GENERATIONS_DIR)
     args = p.parse_args(argv)
-    rep = build_report(args.run, args.results, args.generations, SAMPLE_FILE, args.price_in, args.price_out,
-                       args.spent_usd)
     out_dir = args.results / args.run
+    rep = build_report(args.run, args.results, args.generations, SAMPLE_FILE, args.price_in, args.price_out,
+                       args.spent_usd, instance_table=out_dir / "per_instance.csv")
     (out_dir / "report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "report.md").write_text(to_markdown(rep), encoding="utf-8")
     print(to_markdown(rep))

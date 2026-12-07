@@ -66,6 +66,36 @@ def test_full_plan_size():
     assert len(gen.make_tasks(gen.load_sample(), pilot_only=False, levels=["a", "b"], gens=5)) == 1080
 
 
+def test_j120_prompt_contains_only_allowed_instance_metadata(tmp_path):
+    instance_path = gen.PSPLIB_INSTANCES / "j120" / "j1201_10.sm"
+    if not instance_path.is_file():
+        pytest.skip("J120 не скачан (data/psplib/SOURCES.md)")
+
+    from indicators import flat_indicators
+    from psplib import parse_sm_file
+
+    indicators = flat_indicators(parse_sm_file(instance_path))
+    expected = {key: round(value, 3) for key, value in indicators.items()}
+    client = FakeClient()
+    config = {"model": MODEL, "temperature": gen.DEFAULT_TEMPERATURE,
+              "max_tokens": gen.DEFAULT_MAX_TOKENS, "prompt_version": gen.PROMPT_VERSION}
+    for level in ("a", "b"):
+        record = gen.run_task(gen.Task("j1201_10", "j120", level, 1), client, config, tmp_path)
+        user_message = client.calls[-1]["messages"][1]["content"]
+        prompt_dsl, _ = json.JSONDecoder().raw_decode(user_message[user_message.index("{"):])
+        assert prompt_dsl == record["dsl"]
+        assert set(prompt_dsl) == {"project_id", "problem_statement", "optimization_objectives"} | (
+            {"project_indicators"} if level == "a" else set()
+        )
+        assert prompt_dsl["project_id"] == "RCPSP"
+        for forbidden in ("j1201_10", "j301_1", "bks", "duedate", "due_date", '"jobs"', '"resources"'):
+            assert forbidden not in user_message.lower()
+        if level == "a":
+            values = prompt_dsl["project_indicators"]["values"]
+            assert values == expected
+            assert len(values) == 12 and values["n"] == 120
+
+
 def test_records_and_messages(tmp_path):
     client = FakeClient()
     summary = run(tmp_path, client, "--limit", "4")
