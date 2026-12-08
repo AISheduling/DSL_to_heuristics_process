@@ -1,0 +1,18 @@
+{
+  "updated": "2026-10-28T12:47:14",
+  "tasks": 1080,
+  "ok": 1077,
+  "errors": {
+    "truncated": 3
+  },
+  "missing": 0,
+  "tokens": {
+    "prompt": 2626410,
+    "completion": 5090336,
+    "reasoning": 3445861,
+    "total": 7716746
+  },
+  "copied": 540,
+  "fast_replies": 0,
+  "repeated_replies": 0
+}

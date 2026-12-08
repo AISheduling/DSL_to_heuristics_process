@@ -128,6 +128,25 @@ python experiments/v2_counterexamples/llm_evaluate.py --runs experiments/v2_coun
   генераций; v−b и g−b на сработавших проектах (Уилкоксон, Холм, δ = 0,5 п. п.), остальное —
   без зачета. Пишет `eval.md` и `eval.json` рядом с `runs.csv`.
 
+### Воспроизведение шага 6
+
+Для каждого запуска опубликованы входные строки для оценки
+([Haiku](results/main-haiku/runs.csv), [Qwen](results/main-qwen/runs.csv)) и таблицы
+по проектам ([Haiku](results/main-haiku/per_project.csv), [Qwen](results/main-qwen/per_project.csv)).
+В таблицах 60 строк, из которых 38 имеют `fired=True`. Для каждого уровня приведены
+число допустимых генераций, знаменатель и средний RPD к `best_known`. В строках без
+срабатывания `v_copied` и `g_copied` показывают число копий уровня `b`.
+
+Из корня репозитория в PowerShell можно пересчитать сводки в отдельный каталог:
+
+```powershell
+foreach ($run in @('main-haiku', 'main-qwen')) {
+    $out = Join-Path ([IO.Path]::GetTempPath()) ("v2-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $out | Out-Null
+    python experiments/v2_counterexamples/llm_evaluate.py --runs "experiments/v2_counterexamples/results/$run/runs.csv" --out $out
+}
+```
+
 ## Сокращения
 
 - **BKS** — Best Known Solution — лучшее известное решение инстанса из литературы.

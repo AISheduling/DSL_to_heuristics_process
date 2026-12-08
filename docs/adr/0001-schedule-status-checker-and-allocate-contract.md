@@ -53,6 +53,43 @@ Case 3 — без бюджета (`nonrenewable` ≠ `non-renewable`), Case 5 �
    `Σp = 549`, `d = ⌊0.2 · 549⌋ = 109` вместо `106`. Весенние генерации Case 2 решали задачу
    с другим сроком.
 
+## Область поддержки на `193c5e0`
+
+На штатных входах из `data/processed/` со встроенными правилами Cases 1, 2 и 5
+завершаются со статусом `complete`, независимый чекер возвращает `valid`. Cases 3 и 4
+в обоих режимах останавливаются после 13 из 122 работ с `incomplete` и `deadlock`.
+Цель неполного расписания не определена. Эти выводы воспроизводятся проверкой
+реальных входов в `tests/test_skeleton_cases.py`.
+
+### Воспроизведение Case 5 на `193c5e0`
+
+Выполните в Python из корня чистой копии этого коммита.
+
+```python
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "src")
+from scheduler_skeleton import solve
+from schedule_checker import validate_schedule
+
+instance = json.loads(Path("data/processed/Case5_mp_j90_a2_nr1.json").read_text(encoding="utf-8"))
+dsl = Path("data/references/full DSL description of projects/Case5_DSL.json")
+result = solve(dsl, instance, scheme="ssgs")  # Встроенные правила выбора и выделения ресурсов.
+checked = validate_schedule(instance, result["schedule"], objective="total_makespan")
+print(result["status"], checked["status"], checked["scheduled"], checked["total"])
+print(checked["objective"]["total_makespan"], checked["objective"]["portfolio_makespan"])
+```
+
+Первая строка вывода — `complete valid 184 184`, вторая — `176 88`.
+Основная цель `total_makespan` суммирует makespan проектов (88 + 88),
+а `portfolio_makespan` берёт максимум (88). Для запуска весенних функций
+передайте их в `solve` с `scheme="legacy"`. Поля snapshot `completed_jobs`,
+`active_jobs` и `renewable_used` доступны в этом режиме. В `legacy` поле
+`current_time` содержит текущее время событий, а в `ssgs` — горизонт
+текущего расписания.
+
 ## Последствия
 
 - Весенние числа по Cases 1, 3, 5 не воспроизводятся новым ядром по построению
