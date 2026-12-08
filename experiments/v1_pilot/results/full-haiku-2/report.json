@@ -1,0 +1,257 @@
+{
+  "run": "full-haiku-2",
+  "created": "2026-12-01T19:39:28",
+  "generation_config": {
+    "model": "anthropic/claude-haiku-5-5",
+    "temperature": 0.7,
+    "max_tokens": 16000,
+    "prompt_version": "v1-2026-10-27",
+    "sample_seed": 2026
+  },
+  "generation_commit": "0060146",
+  "instances": 108,
+  "generations_per_level": {
+    "a": 540,
+    "b": 540
+  },
+  "delta_pp": 0.5,
+  "alpha": 0.05,
+  "reference_rule": "LST",
+  "levels": {
+    "a": {
+      "runs": 540,
+      "valid": 535,
+      "share_valid": 0.9907407407407407,
+      "arpd_bks": 10.270486623451701,
+      "arpd_cpm": 35.05393354697892,
+      "share_at_bks": 0.31588785046728973,
+      "statuses": {
+        "ok": 535,
+        "generation_error": 3,
+        "compile_error": 1,
+        "runtime_error": 1
+      },
+      "uses_indicators": 15
+    },
+    "b": {
+      "runs": 540,
+      "valid": 539,
+      "share_valid": 0.9981481481481481,
+      "arpd_bks": 9.50053870489083,
+      "arpd_cpm": 34.273500203980085,
+      "share_at_bks": 0.3320964749536178,
+      "statuses": {
+        "ok": 539,
+        "runtime_error": 1
+      },
+      "uses_indicators": 0
+    }
+  },
+  "rules": {
+    "GP1": {
+      "runs": 108,
+      "valid": 108,
+      "share_valid": 1.0,
+      "arpd_bks": 12.077380719048428,
+      "arpd_cpm": 37.118093606821986,
+      "share_at_bks": 0.23148148148148148,
+      "statuses": {
+        "ok": 108
+      }
+    },
+    "LFT": {
+      "runs": 108,
+      "valid": 108,
+      "share_valid": 1.0,
+      "arpd_bks": 10.398305844491956,
+      "arpd_cpm": 35.473648064278144,
+      "share_at_bks": 0.32407407407407407,
+      "statuses": {
+        "ok": 108
+      }
+    },
+    "LST": {
+      "runs": 108,
+      "valid": 108,
+      "share_valid": 1.0,
+      "arpd_bks": 9.506522072837694,
+      "arpd_cpm": 34.19019335339825,
+      "share_at_bks": 0.3333333333333333,
+      "statuses": {
+        "ok": 108
+      }
+    },
+    "MTS": {
+      "runs": 108,
+      "valid": 108,
+      "share_valid": 1.0,
+      "arpd_bks": 11.3598633418544,
+      "arpd_cpm": 36.42582057332484,
+      "share_at_bks": 0.25,
+      "statuses": {
+        "ok": 108
+      }
+    },
+    "builtin": {
+      "runs": 108,
+      "valid": 108,
+      "share_valid": 1.0,
+      "arpd_bks": 17.529164045135527,
+      "arpd_cpm": 43.5548033241952,
+      "share_at_bks": 0.1574074074074074,
+      "statuses": {
+        "ok": 108
+      }
+    }
+  },
+  "comparisons": {
+    "a vs b": {
+      "n": 108,
+      "mean_diff": 0.8197073611111112,
+      "median_diff": 0.1785800000000001,
+      "x_better": 19,
+      "y_better": 58,
+      "ties": 31,
+      "statistic": 690.0,
+      "p_value": 3.782735548704649e-05,
+      "p_holm": 7.565471097409298e-05,
+      "significant": true,
+      "exceeds_delta": true
+    },
+    "a vs LST": {
+      "n": 108,
+      "mean_diff": 0.7961323611111111,
+      "median_diff": 0.19360000000000088,
+      "x_better": 17,
+      "y_better": 57,
+      "ties": 34,
+      "statistic": 575.5,
+      "p_value": 1.2174264558255552e-05,
+      "p_holm": 3.6522793674766656e-05,
+      "significant": true,
+      "exceeds_delta": true
+    },
+    "b vs LST": {
+      "n": 108,
+      "mean_diff": -0.02357500000000006,
+      "median_diff": 0.0,
+      "x_better": 26,
+      "y_better": 33,
+      "ties": 49,
+      "statistic": 842.5,
+      "p_value": 0.748369446227959,
+      "p_holm": 0.748369446227959,
+      "significant": false,
+      "exceeds_delta": false
+    }
+  },
+  "breakdown": {
+    "rs": {
+      "низкий (≤ 0.248)": {
+        "n": 36,
+        "a": 20.27008763888889,
+        "b": 18.91924611111111,
+        "LST": 19.03548333333333,
+        "a_minus_b": 1.3508415277777779,
+        "a_better": 9,
+        "b_better": 25
+      },
+      "средний (0.248; 0.503]": {
+        "n": 36,
+        "a": 7.955417222222223,
+        "b": 7.140831666666666,
+        "LST": 7.359436111111111,
+        "a_minus_b": 0.8145855555555557,
+        "a_better": 5,
+        "b_better": 22
+      },
+      "высокий (> 0.503)": {
+        "n": 36,
+        "a": 2.6824588888888887,
+        "b": 2.388763888888889,
+        "LST": 2.1246472222222224,
+        "a_minus_b": 0.293695,
+        "a_better": 5,
+        "b_better": 11
+      }
+    },
+    "os": {
+      "низкий (≤ 0.259)": {
+        "n": 36,
+        "a": 10.125116666666667,
+        "b": 9.398283333333334,
+        "LST": 9.48526388888889,
+        "a_minus_b": 0.7268333333333332,
+        "a_better": 7,
+        "b_better": 20
+      },
+      "средний (0.259; 0.366]": {
+        "n": 36,
+        "a": 13.50651263888889,
+        "b": 12.129808333333333,
+        "LST": 12.329544444444444,
+        "a_minus_b": 1.3767043055555557,
+        "a_better": 5,
+        "b_better": 23
+      },
+      "высокий (> 0.366)": {
+        "n": 36,
+        "a": 7.276334444444444,
+        "b": 6.92075,
+        "LST": 6.704758333333333,
+        "a_minus_b": 0.3555844444444444,
+        "a_better": 7,
+        "b_better": 15
+      }
+    },
+    "rf": {
+      "0.25": {
+        "n": 27,
+        "a": 6.7338962962962965,
+        "b": 5.645991851851852,
+        "LST": 5.792748148148148,
+        "a_minus_b": 1.0879044444444446,
+        "a_better": 4,
+        "b_better": 11
+      },
+      "0.50": {
+        "n": 27,
+        "a": 11.296610185185186,
+        "b": 10.51811925925926,
+        "LST": 10.838477777777777,
+        "a_minus_b": 0.778490925925926,
+        "a_better": 5,
+        "b_better": 12
+      },
+      "0.75": {
+        "n": 27,
+        "a": 12.072336296296296,
+        "b": 11.133517037037038,
+        "LST": 11.440403703703703,
+        "a_minus_b": 0.9388192592592592,
+        "a_better": 2,
+        "b_better": 20
+      },
+      "1.00": {
+        "n": 27,
+        "a": 11.107775555555556,
+        "b": 10.634160740740741,
+        "LST": 9.95445925925926,
+        "a_minus_b": 0.4736148148148149,
+        "a_better": 8,
+        "b_better": 15
+      }
+    }
+  },
+  "cost": {
+    "tokens": {
+      "prompt": 2626410,
+      "completion": 5090336,
+      "reasoning": 3445861,
+      "total": 7716746
+    },
+    "calls": 1080,
+    "spent_usd": 2.82,
+    "spent_usd_per_call": 0.00261
+  }
+}

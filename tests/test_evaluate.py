@@ -84,7 +84,8 @@ def test_report_on_prepared_results(tmp_path):
     _write(run_dir / "runs.csv", runs, run_kernel.RUN_COLUMNS)
     _write(run_dir / "baselines.csv", baselines, run_kernel.BASELINE_COLUMNS)
 
-    rep = evaluate.build_report("t", tmp_path / "res", tmp_path / "gens", evaluate.SAMPLE_FILE)
+    rep = evaluate.main(["--run", "t", "--results", str(tmp_path / "res"),
+                         "--generations", str(tmp_path / "gens")])
     a, b = rep["levels"]["a"], rep["levels"]["b"]
     assert a["runs"] == 12 and a["valid"] == 11 and a["statuses"] == {"ok": 11, "runtime_error": 1}
     assert a["arpd_bks"] == pytest.approx(4.0) and b["arpd_bks"] == pytest.approx(2.0)
@@ -99,6 +100,34 @@ def test_report_on_prepared_results(tmp_path):
     assert rep["cost"] is None
     md = evaluate.to_markdown(rep)
     assert "| a vs b | 6 |" in md and "-0.00" not in md
+    with (run_dir / "per_instance.csv").open(encoding="utf-8", newline="") as f:
+        rows = {r["instance"]: r for r in csv.DictReader(f)}
+    assert len(rows) == 6
+    assert rows[infos[0]["name"]] == {
+        "instance": infos[0]["name"], "set": infos[0]["set"],
+        "a_ok": "1", "a_total": "2", "b_ok": "2", "b_total": "2", "lst_ok": "1",
+        "a_rpd_bks": "4.0", "b_rpd_bks": "2.0", "lst_rpd_bks": "3.0",
+        "a_minus_b": "2.0", "a_minus_lst": "1.0", "b_minus_lst": "-1.0",
+    }
+
+
+def test_instance_table_keeps_rows_without_valid_pairs(tmp_path):
+    instance = "j601_1"
+    run_dir = tmp_path / "t"
+    run_dir.mkdir()
+    _write(run_dir / "runs.csv", [
+        {"instance": instance, "set": "j60", "level": "a", "gen": 1,
+         "status": "runtime_error", "bks": 100, "cpm": 80},
+    ], run_kernel.RUN_COLUMNS)
+    _write(run_dir / "baselines.csv", [], run_kernel.BASELINE_COLUMNS)
+
+    report = evaluate.main(["--run", "t", "--results", str(tmp_path)])
+    assert report["comparisons"]["a vs b"]["n"] == 0
+    with (run_dir / "per_instance.csv").open(encoding="utf-8", newline="") as f:
+        row, = csv.DictReader(f)
+    assert row["instance"] == instance
+    assert row["a_total"] == "1" and row["a_ok"] == row["b_total"] == row["lst_ok"] == "0"
+    assert all(row[key] == "" for key in ("a_rpd_bks", "b_rpd_bks", "lst_rpd_bks", "a_minus_b"))
 
 
 def test_cost_estimate_and_spent():
